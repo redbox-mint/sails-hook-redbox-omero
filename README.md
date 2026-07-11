@@ -1,126 +1,58 @@
-## A Sails Hook Redbox OMERO
+# ReDBox OMERO Hook
 
-In this example template you will find the barebones requirements for a Hook
+A ReDBox v5 workspace integration for browsing, creating, and linking OMERO microscopy projects.
 
-This Project is divided between folders
+This project keeps its dependency declarations intentionally small:
 
-## api
+- `@researchdatabox/redbox-core` is the ReDBox runtime compatibility contract
+- `@researchdatabox/redbox-dev-tools` provides the shared compile and unit-test toolchain
+- direct `dependencies` are reserved for hook-owned runtime libraries only
+- the generated package versions assume `redbox-core` and `redbox-dev-tools` are installed from npm, not from a sibling `redbox-portal` checkout
 
-Main API of your Hook can be stored in controllers and services
-
-- controllers
-- services
-  
-## config & form-config
-
-This configurations are redbox-portal dependent. They will allow redbox to be available as a record
-If you require to have a form in your portal
-
-- `config/recordtype`
-- `config/workflow`
-- `form-config/template-1.0-draft`
-
-## index
-
-Main entry point for the hook
-
-### initialize
-
-Init code before it gets hooked. 
-
-### routes
-
-Controller routes exposed to the sails front-end
-
-```javascript
-'get /your/route' : YourController.method
-```
-
-### configure
-
-Add configuration and services to your sails app
-
-```javascript
-sails.services['YourService'] = function() { };
-sails.config = _.merge(sails.config, {object});
-```
-
-## test
-
-First run `npm install`
-
-Test your sails hook with mocha by running `npm test` before adding the hook to your redbox-portal. 
-It may cause your application to not lift.    
-
-```sh
-$ npm test
-
-> @uts-eresearch/sails-hook-redbox-template@1.0.0 test /Users/moises/source/code.research/sails-hook-redbox-template
-> NODE_ENV=test node_modules/.bin/mocha
-
-
-
-  Basic tests ::
-    ✓ should have a service
-    ✓ should have a form
-    ✓ should have a route
-    ✓ sails does not crash
-
-
-  4 passing (864ms)
-
-```
-
-For more information on testing your hook go to : https://sailsjs.com/documentation/concepts/testing
-
-
-### Angular
-
-Install Angular 1.7.4
+## Development
 
 ```bash
-npm install -g "@angular/cli@1.7.4"
+npm install
+npm run compile
+npm run test:unit
 ```
 
-To build your angular app:
+Local installs intentionally allow lifecycle scripts so native modules and other postinstall hooks can run. Use `npm install --ignore-scripts` only in controlled CI or container contexts where that trade-off is deliberate.
 
-In redbox-portal/angular
-
-- Go to app/gitlab
-
-Compile:
-- To compile `ng build --app=gitlab`
-
-Develop:
-- To develop `ng build --app=gitlab --watch` 
-
-
-#### Development in redbox-portal
-
-There are several ways to code against the redbox-portal. One of it is to link the code via `npm link`
-
-*npm link this hook*
+For the docker-backed portal harness:
 
 ```bash
-cd /into/where/hook/is/
-npm link
+npm run dev:run:build
+npm run dev:run
 ```
 
-npm link into redbox-portal
+The development compose stack expects a locally trusted CA certificate at `support/development/certs/dev-ca.pem` and mounts it with `NODE_EXTRA_CA_CERTS`. Generate that certificate with your local CA tooling, for example `mkcert -CAROOT`, before starting the stack.
 
-```bash
-cd /into/redbox-portal/
-npm link sails-hook-redbox-omero
-```
+## Structure
 
-If you are using vagrant, place the code inside of the same machine/docker. You can share it via the VagrantFile using sync_folder
+- `src/index.ts`: hook entrypoint using `defineRedboxHook()`
+- `src/api/controllers`: hook controllers
+- `src/api/services`: hook services
+- `src/config`: configuration and reusable form definition helpers
+- `src/form-config`: form config exports
+- `test/unit`: fast hook-local TypeScript tests
+- `test/integration`: portal integration tests
 
-```yml
-  config.vm.synced_folder "/Users/moises/source/qcif/sails-hook-redbox-omero", "/opt/hooks/sails-hook-redbox-omero", id: "omero"
-```
+## Configuration
 
-Copy changes from hook to portal
+Configure OMERO per brand through the ReDBox application configuration editor.
+The registered `OmeroAppConfig` model provides `enabled`, `host`, `serverId`,
+`defaultGroupId`, `requestTimeoutMs`, `totalTimeoutMs`, `appName`, `recordType`,
+and `workflowStage`. Runtime requests resolve the current brand through
+`sails.config.brandingAware()`.
 
-```bash
-cp -r /opt/hooks/sails-hook-redbox-gitlab/app/omero/dist/* ./.tmp/public/angular/omero
-```
+The OMERO integration uses Effect for cancellable HTTP workflows, typed failures,
+timeouts, and tracing. Login, project listing/creation, annotation operations, and
+project linking write audit records through `IntegrationAuditService`.
+
+## Form migration note
+
+The v4 custom Angular form fields do not have native v5 component equivalents.
+Their original configuration is preserved in `legacy-form-config`, while the
+migrated form contains explicit placeholders so the unsupported controls are
+visible during the remaining UI-component port rather than silently omitted.

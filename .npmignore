@@ -1,7 +1,3 @@
-.circleci
-support
+src
 test
-.editorconfig
-.gitignore
-angular-legacy
-.idea
+support

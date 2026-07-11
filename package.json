@@ -1,49 +1,48 @@
 {
   "name": "@researchdatabox/sails-hook-redbox-omero",
   "version": "1.0.0",
-  "description": "A Sails hook to add functionality to redbox that provisions OMERO",
-  "main": "index.js",
+  "description": "ReDBox workspace integration for OMERO microscopy repositories.",
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "assets",
+    "angular-legacy",
+    "language-defaults",
+    "views",
+    "README.md"
+  ],
   "sails": {
     "isHook": true,
-    "hookName": "omero"
+    "hookName": "omero",
+    "hasControllers": true,
+    "hasServices": true,
+    "hasConfig": true,
+    "hasFormConfigs": true
   },
   "scripts": {
-    "test": "NODE_ENV=test node_modules/.bin/mocha"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/redbox-mint/sails-hook-redbox-omero"
+    "compile": "node ./node_modules/@researchdatabox/redbox-dev-tools/bin/run-hook-tsc.js -p tsconfig.json",
+    "prepack": "npm run compile",
+    "test": "npm run test:unit && npm run test:integration:mocha",
+    "test:unit": "TS_NODE_PROJECT=./test/tsconfig.json npm run compile && node ./node_modules/@researchdatabox/redbox-dev-tools/bin/run-hook-mocha.js --config ./test/unit/.mocharc.cjs ./test/unit",
+    "test:integration:mocha": "npm run compile &&docker compose -f ./support/integration-testing/docker-compose.mocha.yml up --build --menu=false --abort-on-container-exit --exit-code-from redboxportal",
+    "test:integration:mocha:clean": "docker compose -f ./support/integration-testing/docker-compose.mocha.yml down -v --remove-orphans --timeout 180",
+    "dev:run": "docker compose -f ./support/development/docker-compose.yml up --menu=false --abort-on-container-exit --exit-code-from rbportal",
+    "dev:run:build": "docker compose -f ./support/development/docker-compose.yml build",
+    "dev:run:clean": "docker compose -f ./support/development/docker-compose.yml down -v --remove-orphans --timeout 180",
+    "dev:run:prepare": "mkdir -p ./support/development/.tmp/attachments/staging"
   },
   "keywords": [
     "sails",
     "hook",
-    "redbox",
-    "provisioner"
+    "redbox"
   ],
-  "author": "QCIF Engineering",
   "license": "GPL-3.0",
-  "devDependencies": {
-    "@angular/cli": "^6.0.7",
-    "@tsconfig/node20": "^20.1.2",
-    "@types/express": "^4.16.0",
-    "@types/lodash": "^4.14.134",
-    "@types/mocha": "^5.2.1",
-    "@types/node": "^10.3.1",
-    "mocha": "^6.1.4",
-    "sails": "1.0.0",
-    "supertest": "^4.0.2",
-    "ts-node": "^8.3.0",
-    "typescript": "^5.2.2"
+  "dependencies": {},
+  "peerDependencies": {
+    "@researchdatabox/redbox-core": ">=0.0.1-beta.9022 <=0.0.1-beta.10300"
   },
-  "dependencies": {
-    "@researchdatabox/redbox-core-types": "^1.4.3",
-    "fs-extra": "^8.0.1",
-    "lodash": "^4.17.11",
-    "ncp": "^2.0.0",
-    "path-exists": "^4.0.0",
-    "request": "^2.88.0",
-    "request-promise": "^4.2.4",
-    "rxjs": "6.5.2",
-    "rxjs-compat": "6.5.2"
+  "devDependencies": {
+    "@researchdatabox/redbox-dev-tools": "0.0.1-beta.10300",
+    "@types/node": "24.12.2"
   }
 }
